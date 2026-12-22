@@ -40,7 +40,9 @@ For the nonzero-effect comparisons after clumping, filter [the paired results](.
 
 The manuscript's Data S1 archive contains the generating coefficients, score centers and interval bounds for 4,000 nonzero effects in 1,000 strong-LD confirmation datasets. Each effect has four intervals. Three share the same score estimate and differ in how they account for uncertainty. The fourth comes from the known exposure set benchmark, labeled “True causal exposures” in the original results.
 
-Extract `Data_S1.zip` and run `python3 paired_coverage.py` with NumPy installed. The script reads `paired_coverage.csv` and recalculates coverage, widths, paired changes and the half-width exchanges from saved intervals. It resamples whole datasets to keep the four effects together. Compare the output with `paired_coverage_results.txt`. Supplemental Note S10.3 describes how the intervals were constructed. The archive contains a matched subset of the simulations and does not refit the models.
+Extract `Data_S1.zip` and run `python3 paired_coverage.py` with NumPy installed. The script reads `paired_coverage.csv` and recalculates coverage, widths, paired changes and the half-width exchanges from saved intervals. It resamples whole datasets to keep the four effects together. Compare the output with `paired_coverage_results.txt`. Supplemental Note S10.3 describes how the intervals were constructed. The Python script computes these summaries without refitting the models.
+
+To check interval construction on one simulated dataset, run `Rscript --vanilla check_intervals.R` in the extracted Data S1 folder. The script regenerates `confirm_central_gaussian_101` from its published seed and holds the selected direct-effect indices fixed. It checks the four procedures against the saved values for all four nonzero effects (16 centers and 32 bounds). Compare the output with `interval_check.txt`. This conditional check uses base R and runs separately from the 1,000-dataset coverage analysis.
 
 For the separate numerical inversion check in Note S2, run `Rscript --vanilla check_ld.R` with MASS installed and compare the output with `ld_check.txt`.
 
