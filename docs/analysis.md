@@ -32,7 +32,17 @@ The comparator adapter retains IVW, Egger, Lasso, median, robust, LD-aware IVW/E
 
 The True causal exposures benchmark supplies the generating exposure support. It retains the joint MR-SuSiE estimated invalid-variant support and reference LD. Nonzero effect sizes are estimated from the data. Its cross-LD nuisance construction retains directions associated with invalid variants outside a clumped panel. It does not receive the generating nonzero effect magnitudes.
 
-Raw fitting objects retain warnings, failed identification, nonconvergence, unavailable estimates, unselected exposures and unresolved credible sets. The full original coefficient records accompany the manuscript as Data S1.
+Raw fitting objects retain warnings, failed identification, nonconvergence, unavailable estimates, unselected exposures and unresolved credible sets.
+
+## Paired comparisons and Data S1
+
+For the nonzero-effect comparisons after clumping, filter [the paired results](../data/reported_metrics/exact_paired_comparisons.csv) to `target=nonzero` and `panel=matched_r2_0.01`. The 14 primary settings are labeled `fresh_independent`. The four-exposure settings are labeled `four_baseline` and `four_high_correlation`. The separate `broader` series includes comparisons based on very few datasets. Check `paired_datasets` and `paired_targets` for each comparison.
+
+The manuscript's Data S1 archive contains the generating coefficients, score centers and interval bounds for 4,000 nonzero effects in 1,000 strong-LD confirmation datasets. Each effect has four intervals. Three share the same score estimate and differ in how they account for uncertainty. The fourth comes from the known exposure set benchmark, labeled “True causal exposures” in the original results.
+
+Extract `Data_S1.zip` and run `python3 paired_coverage.py` with NumPy installed. The script reads `paired_coverage.csv` and recalculates coverage, widths, paired changes and the half-width exchanges from saved intervals. It resamples whole datasets to keep the four effects together. Compare the output with `paired_coverage_results.txt`. Supplemental Note S10.3 describes how the intervals were constructed. The archive contains a matched subset of the simulations and does not refit the models.
+
+For the separate numerical inversion check in Note S2, run `Rscript --vanilla check_ld.R` with MASS installed and compare the output with `ld_check.txt`.
 
 ## Runtime comparison
 
