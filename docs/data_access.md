@@ -35,7 +35,11 @@ The numbers in this example illustrate the interface. Use the study-specific sam
 
 The lipid panel contains 149 variants. The imaging panels contain 96 and 330 variants at reference r² thresholds 0.01 and 0.05. The primary imaging/protein outcome is the complete Bellenguez stage-I release on the log-odds scale. Its effective sample size uses the working cohort-information approximation described in the manuscript, approximately 127,661. The listed sample-size sensitivities retain the original summary coefficients and standard errors.
 
-The protein panels use r² thresholds 0.01, 0.05, 0.10, 0.20, 0.30 and 0.40. Eligible exposures have at least three own significant instruments after complete-row filtering. The primary r²=0.01 panel has 53 proteins. Larger panels have their own eligible-exposure counts and family thresholds.
+For SCALLOP, we selected variants associated with at least one protein at p ≤ 5 × 10⁻⁸ and clumped them at r² thresholds of 0.01, 0.05, 0.10, 0.20, 0.30 and 0.40.
+
+At the primary threshold of r²=0.05, 69 proteins had at least three instruments each, giving 804 distinct variants. Of these, 352 had complete associations across all 69 proteins. We reapplied the three-instrument rule and removed variants associated only with excluded proteins. The joint analysis retained 336 variants and 53 proteins (A072). At r²=0.01, the joint panel contained 32 variants and 12 proteins (A070).
+
+We excluded incomplete rows from the joint panel without imputing missing associations. Each marginal analysis used the eligible protein’s own observed genome-wide significant variants from the clumped panel, including variants with missing data for other proteins. The LD-aware protein analyses used (R + 0.01 I)/1.01, where R is the sample correlation matrix. This ridge adjustment is separate from the r² threshold used to select variants.
 
 Place the harmonized study RDS files under `data/application_inputs/` using the names in `config/application_configurations.csv`, or supply a manifest with `job_id`, `input_file`, `configuration` and `n_eff`. Then run:
 
