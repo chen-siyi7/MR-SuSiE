@@ -39,7 +39,11 @@ For SCALLOP, we selected variants associated with at least one protein at p ≤ 
 
 At the primary threshold of r²=0.05, 69 proteins had at least three instruments each, giving 804 distinct variants. Of these, 352 had complete associations across all 69 proteins. We reapplied the three-instrument rule and removed variants associated only with excluded proteins. The joint analysis retained 336 variants and 53 proteins (A072). At r²=0.01, the joint panel contained 32 variants and 12 proteins (A070).
 
-We excluded incomplete rows from the joint panel without imputing missing associations. Each marginal analysis used the eligible protein’s own observed genome-wide significant variants from the clumped panel, including variants with missing data for other proteins. The LD-aware protein analyses used (R + 0.01 I)/1.01, where R is the sample correlation matrix. This ridge adjustment is separate from the r² threshold used to select variants.
+All 53 marginal UVMR-SuSiE fits in A072 used the same 336 complete variants as the joint model. We excluded incomplete rows without imputation. The [application runner](../R/analysis_helpers.R) constructs each panel once. The [single-exposure step](../R/method_engine.R) selects one protein column and keeps the variant rows. A variant could enter because it was associated with another protein in the panel.
+
+For the matched comparison, we ranked the 336 variants by the largest absolute exposure Z statistic across the 53 proteins and further clumped them to pairwise reference r² ≤ 0.01. All 53 proteins remained in this comparison, with 83 shared variants. A070 instead applies r² = 0.01 during initial panel construction and retains 12 proteins and 32 variants. The LD-aware protein analyses use (R + 0.01 I)/1.01, where R is the sample correlation matrix. This ridge adjustment is separate from clumping.
+
+Table S7B reports the marginal NOME estimates, score intervals and tests for the two proteins that met p < 0.05/53 on the original A072 panel. For MMP-7 and FGF-23, respectively, the p-values were 0.000494 and 0.000773 on the 336-variant panel and 0.687 and 0.164 on the 83-variant panel. Neither met the threshold in the joint analysis.
 
 Place the harmonized study RDS files under `data/application_inputs/` using the names in `config/application_configurations.csv`, or supply a manifest with `job_id`, `input_file`, `configuration` and `n_eff`. Then run:
 

@@ -30,7 +30,13 @@ Detection and null rejection use all scheduled nonzero and null targets, respect
 
 The comparator adapter retains IVW, Egger, Lasso, median, robust, LD-aware IVW/Egger, MV-IWAS, IWAS-Egger projection, MVMR-cML-SuSiE and marginal TWAS summaries. The native MVMR-cML-SuSiE path uses Steps 1–4 with BIC and a top-alpha representative model. No data-perturbation implementation is included. The fit and native-comparator seeds are separate when both are recorded in a plan.
 
-The True causal exposures benchmark supplies the generating exposure support. It retains the joint MR-SuSiE estimated invalid-variant support and reference LD. Nonzero effect sizes are estimated from the data. Its cross-LD nuisance construction retains directions associated with invalid variants outside a clumped panel. It does not receive the generating nonzero effect magnitudes.
+The **Known exposure set** benchmark (labeled “True causal exposures” in the original files) receives the indices of the nonzero effects and estimates their magnitudes from the GWAS summaries. On each panel, it uses the invalid variants selected by the joint MR-SuSiE fit on that panel and the corresponding reference LD. For the clumped comparison, [the benchmark code](../R/reference_models.R) maps the selected indices back to the retained variants. Variants removed by clumping contribute no adjustment columns.
+
+Figure 4A–B uses the full panels from the strong-LD confirmation cohort. Both fits returned all 4,000 nonzero effects. Figure S12C reports availability after clumping. The full six-exposure fit returned all six estimates in 3 of 1,000 earlier datasets and 4 of 1,000 confirmation datasets after clumping.
+
+In the earlier strong-LD cohort, the saved joint selection was unavailable or did not match the input for 300 datasets, and selection failed to converge in one. On the original panels, the full fit covered 3,050 of 3,996 available effects (76.3%). On the 2,796 effects available to both fits, it covered 2,136 (76.4%) and the restricted fit covered 2,095 (74.9%). Run `python3 check_earlier.py` on `earlier_coverage.csv` in Data S1 to reproduce the counts and the reasons for unavailable comparisons. These counts describe the saved analyses. A fresh run need not reproduce gaps in the archived selections.
+
+Figure S10 evaluates a joint residual-test region for the entire coefficient vector. With four known causal exposures, estimated invalid variants and reference LD, the region covered the true vector in 1 of 1,000 confirmation datasets. Averaged across coordinates, 90.5% of the projected sets were empty. Figure 4 evaluates intervals for individual effects. Note S12 describes a separate analysis that takes a union over candidate sets of invalid variants.
 
 Raw fitting objects retain warnings, failed identification, nonconvergence, unavailable estimates, unselected exposures and unresolved credible sets.
 
