@@ -114,7 +114,7 @@ mr_susie_read_input <- function(path,model,n_eff=NULL,application=FALSE) {
 }
 
 mr_susie_analyze <- function(observed,model,controls=list(L=10,prior=.5,coverage=.95,purity=.5),
-    context=list(kind='simulation',family='broader'),cohort='',dataset='',mode='ME',comparators=FALSE,seed=1L,me_sensitivity=FALSE,native_seed=seed) {
+    context=list(kind='simulation',family='broader'),cohort='',dataset='',mode='ME',comparators=FALSE,seed=1L,me_sensitivity=FALSE,native_seed=seed,median_iterations=1000L) {
   keep <- mr_susie_clump(observed$dat)
   panel_inputs <- list(original_full_LD=observed,matched_r2_0.01=if(length(keep)==observed$dat$m) observed else mr_susie_subset_rows(observed,keep))
   rows <- list()
@@ -167,7 +167,7 @@ mr_susie_analyze <- function(observed,model,controls=list(L=10,prior=.5,coverage
       }
     }
     if(comparators) {
-      cc <- fit_comparators(o,model$root,seed,native_seed)
+      cc <- fit_comparators(o,model$root,seed,native_seed,median_iterations=median_iterations)
       fits[[panel]]$comparators <- cc
       for(nm in names(cc)) rows[[paste(panel,nm)]] <- mr_susie_rows(cc[[nm]]$result,nm,
         if(nm=='TWAS-summary-Z') 'marginal_association' else 'conditional_direct_effect',

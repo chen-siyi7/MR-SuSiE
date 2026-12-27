@@ -1,4 +1,4 @@
-fit_comparators <- function(observed,root,seed=1L,native_seed=seed) {
+fit_comparators <- function(observed,root,seed=1L,native_seed=seed,median_iterations=1000L) {
   env <- new.env(parent=globalenv())
   for(file in c('comparators.R','estimators.R','cml_selection.R','cml_estimation.R')) sys.source(file.path(root,'R',file),env)
   capture <- mr_susie_capture
@@ -18,7 +18,7 @@ fit_comparators <- function(observed,root,seed=1L,native_seed=seed) {
         'MVMR-IVW'=MendelianRandomization::mr_mvivw(input,model='random',robust=FALSE,correl=FALSE),
         'MVMR-Egger'=MendelianRandomization::mr_mvegger(input,orientate=1,correl=FALSE),
         'MVMR-Lasso'=MendelianRandomization::mr_mvlasso(input,orientate=1),
-        'MVMR-median'=MendelianRandomization::mr_mvmedian(input,iterations=1000,seed=seed+i),
+        'MVMR-median'=MendelianRandomization::mr_mvmedian(input,iterations=median_iterations,seed=seed+i),
         'MVMR-robust'=MendelianRandomization::mr_mvivw(input,model='random',robust=TRUE,correl=FALSE))
       list(beta=z@Estimate,se=if(name=='MVMR-Egger') z@StdError.Est else z@StdError,
         p=if(name=='MVMR-Egger') z@Pvalue.Est else z@Pvalue)
