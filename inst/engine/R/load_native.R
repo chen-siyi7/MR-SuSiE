@@ -8,6 +8,7 @@ mr_susie_load_native <- function(file, env, cacheDir, showOutput=FALSE, verbose=
       'binary_gwas.cpp'=list(module='mr_susie_binary_gwas', functions='single_snp_logistic'),
       NULL)
     if (!is.null(spec)) {
+      loadNamespace('MRSuSiE')
       module <- Rcpp::Module(spec$module, PACKAGE='MRSuSiE', mustStart=TRUE)
       for (name in spec$functions) assign(name, do.call("$", list(module, name)), envir=env)
       return(invisible(NULL))
