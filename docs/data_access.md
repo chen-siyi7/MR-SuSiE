@@ -40,17 +40,36 @@ To use your own authorized inputs, prepare the same two CSV tables locally.
 
 The [panel builder](../analysis/build_panel.R) aligns each trait independently to the reference, drops palindromic, incompatible and invariant sites, scales coefficients and standard errors by genotype SD and calculates signed LD. For imaging and proteins, initial pruning ranks variants by their largest absolute exposure Z score and uses raw LD. For lipids, [reconstruct the panel](#lipid-instrument-selection) first. The `--variants` option takes one selected ID per line in analysis order. Further pruning in the application runner uses the working LD.
 
-For example, after standardizing the two provider exports, use these commands for A063. The example assumes the four trait names below. Change them to match your file.
+For A063, label the imaging traits with their four-digit Oxford identifiers in the summary table. Keep the leading zeros. The following commands prepare the panel and fit both the primary model and the measurement-error sensitivity analysis.
 
 ```sh
-Rscript --vanilla analysis/build_panel.R --study=imaging --traits=hippo_L,hippo_R,amyg_L,amyg_R --summary=imaging.csv --reference=reference.csv --r2=0.01 --ld=raw --out=application_063.rds
-Rscript --vanilla analysis/run_applications.R --input=application_063.rds --n_eff=127660.677263491 --out=results/A063
+Rscript --vanilla analysis/build_panel.R --study=imaging --traits=0019,0020,0021,0022 --summary=imaging.csv --reference=reference.csv --r2=0.01 --ld=raw --sigma=data/reported_metrics/error_imaging.csv --out=application_063.rds
+Rscript --vanilla analysis/run_applications.R --input=application_063.rds --n_eff=127660.677263491 --me=true --out=results/A063
 ```
 
 - For imaging use the union at p ≤ 5 × 10⁻⁵. For A064 change the initial threshold to `--r2=0.05`. For A065 use the same variants, `--ld=shrink` and `--n_eff=127660.677263491` to fit the SuSiE-RSS null likelihood. Use `--window_mb=10` for the local pruning sensitivity.
 - For proteins use `--study=proteins --r2=0.05 --ld=ridge` and the full comma-separated list of assay names. The filtering steps are described below.
 
-For measurement-error sensitivity, supply `--sigma=FILE` to the builder where applicable. This is a square exposure-error correlation CSV indexed by matching trait names in the first row and column. Use correlations from suitable null variants. The default is the identity matrix used for lipids. Check the retained variants, trait order, allele orientation and LD against the study panel before interpreting any new fit. The preparation examples cannot recover missing historical inputs or guarantee identical panels from a different release.
+## Exposure error correlations
+
+Use the [matrix index](../data/reported_metrics/error_matrix_index.csv) to match a Table S7 ID or analysis job to its CSV in [the results folder](../data/reported_metrics/). Each matrix gives the correlations between estimation errors for the exposures. The correlations in Figure S3 describe associations across selected instruments and serve a different purpose.
+
+Pass the matrix path as `--sigma=FILE` to either input builder and use `--me=true` when fitting the model. Both builders align rows and columns by the retained trait names. Keep the original spelling and case. Omitting the matrix assumes independent errors, as in the lipid analyses. For A072, use `--sigma=data/reported_metrics/error_proteins_r2_0.05.csv`. Use the same matrix after further clumping if the exposures stay the same.
+
+| Table S7 IDs | Exposures | Matrix |
+| --- | ---: | --- |
+| A001–A006 | 3 | [error_lipids.csv](../data/reported_metrics/error_lipids.csv) |
+| A007–A030, A062–A069 | 4 | [error_imaging.csv](../data/reported_metrics/error_imaging.csv) |
+| A031–A036, A070–A071 | 12 | [error_proteins_r2_0.01.csv](../data/reported_metrics/error_proteins_r2_0.01.csv) |
+| A037–A041, A072 | 53 | [error_proteins_r2_0.05.csv](../data/reported_metrics/error_proteins_r2_0.05.csv) |
+| A042–A046, A073 | 60 | [error_proteins_r2_0.10.csv](../data/reported_metrics/error_proteins_r2_0.10.csv) |
+| A047–A051, A074 | 64 | [error_proteins_r2_0.20.csv](../data/reported_metrics/error_proteins_r2_0.20.csv) |
+| A052–A056, A075 | 69 | [error_proteins_r2_0.30.csv](../data/reported_metrics/error_proteins_r2_0.30.csv) |
+| A057–A061, A076 | 70 | [error_proteins_r2_0.40.csv](../data/reported_metrics/error_proteins_r2_0.40.csv) |
+
+We used an identity matrix for lipids. For Oxford BIGv2, we sampled every 200th source row and kept harmonized variants with minor allele frequency at least 1% and |Z| < 2 for all four imaging traits. We pruned in source order at r² ≤ 0.01 within 10 Mb and estimated the correlations from the remaining 7,786 variants.
+
+For SCALLOP CVD1, we started with 6,136 reference variants. For each protein pair we required finite effects, positive standard errors and |Z| < 2 for both proteins. We used Pearson correlations of the Z scores for pairs with at least 100 observations. We took the submatrix for each retained protein panel. The matrices contain aggregate estimates only. Obtain the GWAS and LD data from the original sources above.
 
 ## Lipid instrument selection
 
