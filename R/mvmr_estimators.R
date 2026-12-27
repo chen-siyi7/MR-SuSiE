@@ -1,18 +1,3 @@
-## comparators.R -- UV and MV MR comparator methods for the head-to-head with
-## (MV)MR-SuSiE. Three tiers:
-##   (a) from scratch, base R, tested here: IVW (UV/MV), weighted median (UV/MV);
-##   (b) glmnet-based MR-Lasso (UV/MV), if glmnet is installed;
-##   (c) wrappers to the canonical MendelianRandomization package
-##       (mr_median, mr_lasso, mr_mvivw, mr_mvmedian, mr_mvlasso), which are the
-##       reference implementations reviewers will expect. Reimplementing the
-##       lasso-based ones from memory risks silent deviation, so prefer (c) when
-##       the package is installed; (a)/(b) are dependency-light fallbacks.
-##
-## All MV methods take dat (from gen_mv) and a valid-instrument index set, and
-## return per-exposure list(beta, se, p, q). Exposure selection = which(q<0.05).
-
-## ============ from-scratch, tested ============
-
 if (!exists("MASS_ginv", mode = "function")) {
   MASS_ginv <- function(M, tol = sqrt(.Machine$double.eps)) {
     s <- svd(M)
@@ -24,29 +9,6 @@ if (!exists("MASS_ginv", mode = "function")) {
   }
 }
 
-## LD-aware MVMR after invalid-variant selection.
-##
-## Marginal summary associations obey
-##   betaY = Bx theta + R[, I] alpha_I + error,
-## where I is the selected support of direct (non-exposure-mediated) effects.
-## Merely dropping rows I leaves R[V, I] alpha_I in the retained marginal
-## associations whenever instruments are in LD. We instead keep all rows and
-## include R[, I] as nuisance columns. With the correct I this is the
-## summary-statistic analogue of conditioning on the invalid variants.
-##
-## The SNP--exposure estimates are noisy regressors. Merely adding their error
-## variance to Omega changes the GLS weights but leaves attenuation in the
-## normal equations because
-##   E[Bhat' W (bY - Bhat theta)] = -E[E' W E] theta.
-## We therefore use the corrected score
-##   {H' W H - blockdiag(C(W),0)} zeta = H' W bY,
-## where C_kl(W) = tr{W Cov(E_k,E_l)}. Under the separable summary-error
-## approximation
-##   Cov(E_k,E_l) = sigma_exp[k,l] diag(sX_k) R diag(sX_l),
-## this is available from summary standard errors and LD. The same approximation
-## gives the FULL cross-variant residual covariance, rather than only its
-## diagonal. These corrections assume non-overlapping exposure and outcome GWAS;
-## sample overlap needs the corresponding exposure--outcome covariance terms.
 mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
                                  which_R = c("in", "ref"), me = TRUE,
                                  sigma_exp = NULL) {
@@ -85,16 +47,11 @@ mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
   stopifnot(nrow(Sg) == K, ncol(Sg) == K)
   Sg <- (Sg + t(Sg)) / 2
 
-  ## Full covariance of E %*% theta across variants:
-  ## R * {(S_X diag(theta)) Sigma_exp (S_X diag(theta))'}.
   exposure_error_cov <- function(b) {
     Vtheta <- sweep(sX, 2, b, "*")
     R * (Vtheta %*% Sg %*% t(Vtheta))
   }
 
-  ## Expected noisy-regressor contribution E[E' W E]. The elementwise form
-  ## avoids K^2 dense m x m products:
-  ## C = Sigma_exp * {S_X' (W * R) S_X}.
   error_information <- function(Oi) {
     C <- Sg * (t(sX) %*% (Oi * R) %*% sX)
     (C + t(C)) / 2
@@ -136,9 +93,7 @@ mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
   }
 
   A <- fit$A
-  ## Identification of theta does not require the nuisance coefficients to be
-  ## unique.  Residualize the exposure columns on the selected LD directions
-  ## and report their rank separately from the (possibly deficient) rank of H.
+
   Bx_res <- Bx
   if (length(I)) {
     Z <- R[, I, drop = FALSE]
@@ -155,9 +110,6 @@ mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
                 rank_causal = rank_causal, ncol_H = ncol(H),
                 condition_H = condition_H, overlap_supported = TRUE))
 
-  ## The causal block must remain positive after partialling out the selected
-  ## nuisance directions. A non-positive block is a weak/nonidentified corrected
-  ## score, not a matrix to rescue silently with a generalized inverse.
   Axx <- A[seq_len(K), seq_len(K), drop = FALSE]
   if (length(I)) {
     Axa <- A[seq_len(K), K + seq_along(I), drop = FALSE]
@@ -174,14 +126,10 @@ mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
                 min_corrected_eigen = min(ev), overlap_supported = TRUE))
 
   resid <- as.numeric(by - H %*% coef)
-  ## Redundant selected LD columns do not consume additional residual degrees
-  ## of freedom; use the effective design rank rather than its raw column count.
+
   phi <- max(1, as.numeric(t(resid) %*% Oi %*% resid) /
                max(1, nrow(H) - rank_H))
-  ## Working inverse-information covariance. This is not the sandwich covariance
-  ## of the nonlinear corrected score: the full score Jacobian and score variance
-  ## are not yet implemented. It also omits selection randomness, LD-reference
-  ## uncertainty, and higher-order weak-IV terms.
+
   V <- MASS_ginv(A) * phi
   Axx_inv <- MASS_ginv(Axx)
   conditional_information <- 1 / pmax(diag(Axx_inv), .Machine$double.eps)
@@ -201,4 +149,3 @@ mvmr_ivw_ld_adjusted <- function(dat, invalid_snps = integer(0),
        cross_variant_me = me, overlap_supported = TRUE,
        exposure_error_correlation_available = TRUE)
 }
-

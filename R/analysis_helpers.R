@@ -95,7 +95,7 @@ mr_susie_read_input <- function(path,model,n_eff=NULL,application=FALSE) {
   if(application) d$n2 <- n_eff
   model$observed(d,n_select=if(application) n_eff else d$n2,
     selector_family=if(application) 'binary_score' else 'gaussian',
-    outcome_reuse=TRUE,n_reference=if(application) 503 else Inf)
+    outcome_reuse=TRUE,n_reference=if(!application) Inf else if(is.null(d$reference_size)) 503 else d$reference_size)
 }
 
 mr_susie_analyze <- function(observed,model,controls=list(L=10,prior=.5,coverage=.95,purity=.5),
