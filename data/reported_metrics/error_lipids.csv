@@ -1,0 +1,4 @@
+trait,LDL,HDL,TG
+LDL,1,0,0
+HDL,0,1,0
+TG,0,0,1

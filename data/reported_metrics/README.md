@@ -2,6 +2,10 @@
 
 Download [study_results.zip](study_results.zip) for the figure data, plotting code, table summaries, application estimates and diagnostic checks. [Table S1](../Table_S1.xlsx) is a separate workbook. The [analysis guide](../../docs/analysis.md) explains the simulation design and the [data guide](../../docs/data_access.md) lists the sources for GWAS summary statistics and reference genotypes.
 
+## Measurement-error analyses
+
+The [index](error_matrix_index.csv) gives the exposure error correlation matrix for each of the 76 configurations in Table S7. The square CSV files in this folder are ready to use with `--sigma`. See the [data guide](../../docs/data_access.md#exposure-error-correlations) for the sources, method and an imaging example. Figure S3 uses correlations across the selected instruments.
+
 ## Figures and tables
 
 After unpacking the ZIP, run `Rscript --vanilla figures/render.R rendered` from its top folder. The script draws Figures 2–5 and S1–S13. Figure 1 is a causal diagram. The published layout uses R 4.4.1, ggplot2 4.0.2, grid and Arial on macOS. Other systems use Cairo and a sans-serif font.
