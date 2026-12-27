@@ -1,7 +1,7 @@
 Package: MRSuSiE
 Type: Package
 Title: Joint Prioritization of Exposures and Direct Variant Effects
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: person("Siyi", "Chen", email = "sche11@lsuhsc.edu", role = c("aut", "cre"))
 Description: Implements the common MR-SuSiE method for one or more exposures
     using harmonized genome-wide association summary statistics and signed

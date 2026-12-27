@@ -4,7 +4,7 @@ MR-SuSiE jointly localizes candidate causal exposures and direct variant effects
 
 The R package provides the common method and its UVMR-SuSiE and MVMR-SuSiE specializations. This repository also contains the simulation and application scripts, synthetic examples, comparator adapters and reported numerical tables.
 
-Use the contents of this directory as the repository root, including the package metadata and hidden build-configuration files.
+Version 0.2.1 includes [strong-LD replication](docs/analysis.md#strong-ld-replication) and [application panel preparation](docs/data_access.md). The worked examples and simulation checks start from a clean checkout. The GWAS applications require data from the original providers.
 
 ## Installation
 
@@ -17,16 +17,16 @@ model <- make_mr_susie()
 
 A C++ compiler and R development tools are required when installing from source. The numerical helpers are compiled during package installation. Installed fits use those helpers without compiling code at runtime. The method uses susieR 0.14.2. If a different version is installed, use the dependency instructions below to install 0.14.2 first.
 
-To install a downloaded source archive:
+To install a package archive built with `R CMD build`, run
 
 ```r
-install.packages("MRSuSiE_0.2.0.tar.gz", repos = NULL, type = "source")
+install.packages("MRSuSiE_0.2.1.tar.gz", repos = NULL, type = "source")
 ```
 
 
 ## Requirements
 
-The analyses were checked with R 4.5.1. A C++ compiler and R development tools are needed for the numerical helpers.
+The study used R 4.5.1. The package and example commands in this update were also tested with R 4.4.1 and susieR 0.14.2. A C++ compiler and R development tools are needed for the numerical helpers.
 
 ### Third-party R packages
 
@@ -228,7 +228,7 @@ The optional support-union sensitivity uses the chi-square functions supplied wi
 
 ## Worked examples
 
-From a source checkout, run:
+In a fresh terminal, change to the root of a source checkout. The example loads the native modules from a matching installation or compiles them locally if necessary.
 
 ```sh
 Rscript examples/run_examples.R
@@ -259,6 +259,15 @@ Point estimates are posterior means. Intervals and tests are centered on the sep
 
 ## Analyses
 
+Start with one dataset from each strong-LD cohort and a synthetic example of the input preparation workflow.
+
+```sh
+Rscript --vanilla analysis/strong_ld.R --limit=1 --out=results/ld_example
+Rscript --vanilla analysis/panel_example.R --out=results/panel_example
+```
+
+The [analysis guide](docs/analysis.md#strong-ld-replication) gives the full command for Figure 4A–B, the clumping diagnostics in Table S2 and the inversion check in Note S2.
+
 A single planned simulation can be run with:
 
 ```sh
@@ -280,7 +289,7 @@ Application scripts accept harmonized inputs or the synthetic example:
 Rscript analysis/run_applications.R --input=examples/joint_strong_0001.json --n_eff=10000 --me=true --out=results/application_example
 ```
 
-This command illustrates the application workflow with synthetic data. The 76 study configurations are listed in `config/application_configurations.csv`. Instructions for obtaining and preparing the study inputs are in [data access](docs/data_access.md). The supplied source-data tables contain derived results, not raw GWAS or participant-level data.
+This command illustrates the application workflow with synthetic data. The 76 study configurations are listed in `config/application_configurations.csv`. Instructions for obtaining and preparing the study inputs are in [data access](docs/data_access.md). The repository provides aggregate results. Obtain GWAS and LD inputs under the terms of the original sources.
 
 ## Support-union sensitivity
 
