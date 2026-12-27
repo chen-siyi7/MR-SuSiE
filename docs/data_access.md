@@ -14,9 +14,46 @@
 
 Obtain these resources under their source access and reuse conditions. GRASP restricts reposting its catalog or significant subsets and commercial use without permission. Its terms are at https://www.nhlbi.nih.gov/grasp/terms. IGSR reuse information is at https://www.internationalgenome.org/IGSR_disclaimer/.
 
-This upload directory contains synthetic examples and derived numerical results. Raw source GWAS, reference genotypes and participant-level data are not included.
+The public repository contains synthetic examples, simulation plans and derived numerical results. Obtain summary statistics and reference genotypes directly from the providers. The application configuration table records the original input digests. It does not download data or grant redistribution rights.
 
-## Harmonization
+## From source data to analysis panels
+
+Use the following release identifiers and select a common genome build before joining variants. The scripts start with standardized exports from the providers. Retain one record per variant and trait, resolve multiallelic or duplicate sites and put all allele labels on the same strand. For the Alzheimer disease applications use stage I on GRCh38 and retain the published log-odds estimates and standard errors.
+
+| Study | Exposure release | Outcome | Primary panel |
+| --- | --- | --- | --- |
+| Lipids | GLGC 2013 joint GWAS and Metabochip, GCST002222, GCST002223 and GCST002216 | CARDIoGRAMplusC4D additive CHD, GCST003116 via GRASP | A004, identity LD. A001 uses empirical LD. |
+| Brain volumes | Oxford BIGv2 hippocampus 0019 and 0020, amygdala 0021 and 0022 | [GCST90027158](https://www.ebi.ac.uk/gwas/studies/GCST90027158) | A063, raw LD. A064 and A065 use the larger panel. |
+| Proteins | SCALLOP CVD1 discovery, [Zenodo 2615265](https://doi.org/10.5281/zenodo.2615265) | GCST90027158 | A072, ridge-adjusted LD. |
+
+The following demonstration constructs synthetic source tables, verifies allele reversals and exclusions, builds three panels and fits the imaging example. It requires no provider files.
+
+```sh
+Rscript --vanilla analysis/panel_example.R --out=results/panel_demo
+Rscript --vanilla analysis/run_applications.R --input=results/panel_demo/imaging.rds --n_eff=10000 --me=true --out=results/panel_fit
+```
+
+To use your own authorized inputs, prepare the same two CSV tables locally.
+
+1. In the summary table include `variant,trait,effect_allele,other_allele,beta,se`. Name the outcome `outcome` and give each exposure a distinct name. Use per-allele coefficients. Include the exposure association column `p` when available. Otherwise the code uses two-sided normal tests. Include all required exposure rows for the candidate variants, even when their own association is weak.
+2. In the reference table include `variant,ref_effect,ref_other` followed by columns named `dose_1`, `dose_2` and so on, one per reference participant. Use complete dosages of the specified reference effect allele. The study used the 503 European participants in 1000 Genomes Phase 3. Supply `chr` and `pos` in base pairs for the optional 10 Mb window. Keep genotypes on your own machine.
+
+The [panel builder](../analysis/build_panel.R) aligns each trait independently to the reference, drops palindromic, incompatible and invariant sites, scales coefficients and standard errors by genotype SD and calculates signed LD. Initial pruning ranks variants by their largest absolute exposure Z score and uses raw LD. Further pruning in the application runner uses the working LD. Use `--variants=FILE` for an ordered, preselected panel, with one variant ID per line. This option skips initial screening. The original genome-wide lipid selection records are unavailable, so the lipid analysis requires a preselected set. A new selection cannot be assumed to reproduce the published 149 variants.
+
+For example, after standardizing the two provider exports, use these commands for A063. The example assumes the four trait names below. Change them to match your file.
+
+```sh
+Rscript --vanilla analysis/build_panel.R --study=imaging --traits=hippo_L,hippo_R,amyg_L,amyg_R --summary=imaging.csv --reference=reference.csv --r2=0.01 --ld=raw --out=application_063.rds
+Rscript --vanilla analysis/run_applications.R --input=application_063.rds --n_eff=127660.677263491 --out=results/A063
+```
+
+- For imaging use the union at p ≤ 5 × 10⁻⁵. For A064 change the initial threshold to `--r2=0.05`. For A065 use the same variants, `--ld=shrink` and `--n_eff=127660.677263491` to fit the SuSiE-RSS null likelihood. Use `--window_mb=10` for the local pruning sensitivity.
+- For proteins use `--study=proteins --r2=0.05 --ld=ridge` and the full comma-separated list of assay names. The filtering steps are described below.
+- For lipids use `--study=lipids --traits=LDL,HDL,TG --variants=lipids.txt` and `--ld=identity` or `--ld=raw`. Use an effective sample size of 162972.6096199235 for A004 or A001.
+
+For measurement-error sensitivity, supply `--sigma=FILE` to the builder where applicable. This is a square exposure-error correlation CSV indexed by matching trait names in the first row and column. Use correlations from suitable null variants. The default is the identity matrix used for lipids. Check the retained variants, trait order, allele orientation and LD against the study panel before interpreting any new fit. The preparation examples cannot recover missing historical inputs or guarantee identical panels from a different release.
+
+## Already aligned inputs
 
 Match genome builds and variants before forming the analysis table. Express exposure and outcome effects on the same allele orientation. Exclude incompatible and palindromic variants. Selection and clumping use exposure associations only. Align signed LD to the reference allele, then multiply per-allele effects and standard errors by the reference-genotype SD.
 
@@ -45,9 +82,14 @@ For the matched comparison, we ranked the 336 variants by the largest absolute e
 
 Table S7B reports the marginal NOME estimates, score intervals and tests for the two proteins that met p < 0.05/53 on the original A072 panel. For MMP-7 and FGF-23, respectively, the p-values were 0.000494 and 0.000773 on the 336-variant panel and 0.687 and 0.164 on the 83-variant panel. Neither met the threshold in the joint analysis.
 
-Place the harmonized study RDS files under `data/application_inputs/` using the names in `config/application_configurations.csv`, or supply a manifest with `job_id`, `input_file`, `configuration` and `n_eff`. Then run:
+## Checking and running the study manifest
+
+The [manifest](../config/application_configurations.csv) maps Table S7 entry A063 to `application_063`, and similarly for the other entries. The 76 configurations use 17 distinct input digests. A file can be reused for another row with the same recorded digest. Place one prepared file per group under `data/application_inputs/`, or supply `--input_dir=PATH` to read matching basenames from a private directory. The representative IDs are 001, 004, 062, 063, 064, 065, 066, 067, 068, 069 and 070 through 076.
+
+Check all paths before a full run. A mismatch warning means that the local serialized file differs from the original. Use `--strict=true` to require equality. A newly built panel may differ in serialization even if the numbers agree. The check verifies file presence and digests, not statistical equivalence. A custom manifest can contain just `job_id`, `input_file`, `configuration` and `n_eff`. Leave the sample size blank only for the large-sample sensitivity.
 
 ```sh
+Rscript analysis/run_applications.R --manifest=config/application_configurations.csv --limit=all --check=true
 Rscript analysis/run_applications.R --manifest=config/application_configurations.csv --limit=all --me=true --out=results/applications
 ```
 

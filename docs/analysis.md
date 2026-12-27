@@ -34,23 +34,59 @@ The **Known exposure set** benchmark (labeled “True causal exposures” in the
 
 Figure 4A–B uses the full panels from the strong-LD confirmation cohort. Both fits returned all 4,000 nonzero effects. Figure S12C reports availability after clumping. The full six-exposure fit returned all six estimates in 3 of 1,000 earlier datasets and 4 of 1,000 confirmation datasets after clumping.
 
-In the earlier strong-LD cohort, the saved joint selection was unavailable or did not match the input for 300 datasets, and selection failed to converge in one. On the original panels, the full fit covered 3,050 of 3,996 available effects (76.3%). On the 2,796 effects available to both fits, it covered 2,136 (76.4%) and the restricted fit covered 2,095 (74.9%). Run `python3 check_earlier.py` on `earlier_coverage.csv` in Data S1 to reproduce the counts and the reasons for unavailable comparisons. These counts describe the saved analyses. A fresh run need not reproduce gaps in the archived selections.
+In the earlier strong-LD cohort, the saved joint selection was unavailable or did not match the input for 300 datasets, and selection failed to converge in one. On the original panels, the full fit covered 3,050 of 3,996 available effects (76.3%). On the 2,796 effects available to both fits, it covered 2,136 (76.4%) and the restricted fit covered 2,095 (74.9%). These are counts from archived fits. A fresh run can regenerate the simulated datasets but cannot reproduce missing historical fit objects.
 
 Figure S10 evaluates a joint residual-test region for the entire coefficient vector. With four known causal exposures, estimated invalid variants and reference LD, the region covered the true vector in 1 of 1,000 confirmation datasets. Averaged across coordinates, 90.5% of the projected sets were empty. Figure 4 evaluates intervals for individual effects. Note S12 describes a separate analysis that takes a union over candidate sets of invalid variants.
 
 Raw fitting objects retain warnings, failed identification, nonconvergence, unavailable estimates, unselected exposures and unresolved credible sets.
 
-## Paired comparisons and Data S1
+## Paired comparisons
 
 For the nonzero-effect comparisons after clumping, filter [the paired results](../data/reported_metrics/exact_paired_comparisons.csv) to `target=nonzero` and `panel=matched_r2_0.01`. The 14 primary settings are labeled `fresh_independent`. The four-exposure settings are labeled `four_baseline` and `four_high_correlation`. The separate `broader` series includes comparisons based on very few datasets. Check `paired_datasets` and `paired_targets` for each comparison.
 
-The manuscript's Data S1 archive contains the generating coefficients, score centers and interval bounds for 4,000 nonzero effects in 1,000 strong-LD confirmation datasets. Each effect has four intervals. Three share the same score estimate and differ in how they account for uncertainty. The fourth comes from the known exposure set benchmark, labeled “True causal exposures” in the original results.
+## Strong-LD replication
 
-Extract `Data_S1.zip` and run `python3 paired_coverage.py` with NumPy installed. The script reads `paired_coverage.csv` and recalculates coverage, widths, paired changes and the half-width exchanges from saved intervals. It resamples whole datasets to keep the four effects together. Compare the output with `paired_coverage_results.txt`. Supplemental Note S10.3 describes how the intervals were constructed. The Python script computes these summaries without refitting the models.
+Run the following command at the root of the checkout. Each output directory must be empty. Use `--limit=1` for a small test in a different directory.
 
-To check interval construction on one simulated dataset, run `Rscript --vanilla check_intervals.R` in the extracted Data S1 folder. The script regenerates `confirm_central_gaussian_101` from its published seed and holds the selected direct-effect indices fixed. It checks the four procedures against the saved values for all four nonzero effects (16 centers and 32 bounds). Compare the output with `interval_check.txt`. This conditional check uses base R and runs separately from the 1,000-dataset coverage analysis.
+```sh
+Rscript --vanilla analysis/strong_ld.R --limit=all --out=results/strong_ld
+```
 
-For the separate numerical inversion check in Note S2, run `Rscript --vanilla check_ld.R` with MASS installed and compare the output with `ld_check.txt`.
+The script reads two sets of 1,000 evaluation seeds from the [simulation plan](../config/simulation_evaluation_plan.csv). It regenerates the exposures, outcomes and independent LD panels, then reruns joint selection. Calibration and outcome-reuse jobs are excluded.
+
+- **Figure 4A–B and Note S10.3.** The interval table contains one row per dataset, nonzero exposure and procedure. The analytic, reference-adjusted and jackknife intervals share a score center. The restricted fit keeps the same selected direct effects and uses the known exposure set. The original results call this benchmark “True causal exposures.” Table S1 and the figures use “Known exposure set.”
+- **Table S2.** The clumping table records the retained count, fit status, availability and nonzero-effect MSE of the six-exposure fit in each cohort. Read failures as missing estimates. Zeros supplied to the known-set benchmark are separate from fitted coefficients.
+- **Note S2.** The inversion table gives the smallest-to-largest singular value ratio, number of discarded directions and relative difference between inverses for each new panel. The final two-by-two example deliberately crosses the numerical cutoff.
+
+In these Gaussian simulations the standard errors are constant over variants. With selected LD columns indexed by S, residual precision equals the inverse LD matrix minus the inverse of its S-by-S block embedded at those indices. The script differentiates this expression at fixed support and accounts for normalization to correlation. The jackknife deletes one whitened residual contrast at a time and adds the same reference variance. These calculations apply to the homogeneous simulation design.
+
+To repeat the paired Monte Carlo interval, run this block from the repository root with Python 3 and NumPy. Sort dataset IDs before drawing 10,000 bootstrap samples. Each draw keeps the four effects in a dataset together.
+
+```python
+import csv
+import numpy as np
+
+hits = {}
+with open("results/strong_ld/intervals.csv", newline="") as records:
+    for row in csv.DictReader(records):
+        key = (row["dataset"], int(row["exposure"]))
+        methods = hits.setdefault(key, {})
+        assert row["method"] not in methods
+        methods[row["method"]] = int(row["covered"] == "TRUE")
+
+assert len(hits) == 4000 and all(len(row) == 4 for row in hits.values())
+ids = sorted({name for name, exposure in hits})
+assert len(ids) == 1000
+delta = np.array([[hits[name, j]["jackknife"] - hits[name, j]["reference"]
+                   for j in range(1, 5)] for name in ids])
+by_dataset = delta.mean(axis=1)
+draw = np.random.default_rng(169).integers(1000, size=(10000, 1000))
+print("Gained and lost", (delta == 1).sum(), (delta == -1).sum())
+print("Change in percentage points", 100 * by_dataset.mean())
+print("95% Monte Carlo interval", 100 * np.quantile(by_dataset[draw].mean(axis=1), [.025, .975]))
+```
+
+The reported gain is 163 effects out of 4,000 (177 gained and 14 lost). The jackknife widens the intervals. The comparison concerns the three interval calculations within the same model. Numerical tolerances, package versions and machine arithmetic can affect nearly singular fits.
 
 ## Runtime comparison
 
