@@ -58,12 +58,23 @@ results <- list()
 for(i in seq_len(nrow(manifest))) {
   row <- manifest[i,]
   path <- row$input_file
+  index <- if ('application_index' %in% names(row)) as.integer(row$application_index) else if (grepl('^application_[0-9]+$',row$job_id)) as.integer(sub('^application_', '', row$job_id)) else i
+  if (!is.null(args$index)) {
+    stopifnot(nrow(manifest)==1L)
+    index <- as.integer(args$index)
+  }
+  stopifnot(length(index)==1L,is.finite(index),index>=1L,index<=1000000L)
+  draws <- if (index==4L) 50000L else 1000L
+  if (!is.null(args$median_iterations)) draws <- as.integer(args$median_iterations)
+  stopifnot(is.finite(draws),draws>=2L)
   n_eff <- if(is.na(row$n_eff)) NULL else row$n_eff
   observed <- mr_susie_read_input(path,model,n_eff,TRUE)
   result <- mr_susie_analyze(observed,model,context=list(kind='application',family='application'),
     cohort=row$configuration,dataset=row$job_id,mode='NOME',
-    comparators=identical(args$comparators,'true'),seed=601200000L+as.integer(i)*1000L,
+    comparators=identical(args$comparators,'true'),seed=601200000L+index*1000L,median_iterations=draws,
     me_sensitivity=identical(args$me,'true'))
+  result$application_seed <- 601200000L+index*1000L
+  result$median_iterations <- draws
   result$input_sha256 <- actual[i]
   saveRDS(result,file.path(output,paste0(row$job_id,'.rds')))
   results[[i]] <- result$rows
