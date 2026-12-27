@@ -38,7 +38,7 @@ To use your own authorized inputs, prepare the same two CSV tables locally.
 1. In the summary table include `variant,trait,effect_allele,other_allele,beta,se`. Name the outcome `outcome` and give each exposure a distinct name. Use per-allele coefficients. Include the exposure association column `p` when available. Otherwise the code uses two-sided normal tests. Include all required exposure rows for the candidate variants, even when their own association is weak.
 2. In the reference table include `variant,ref_effect,ref_other` followed by columns named `dose_1`, `dose_2` and so on, one per reference participant. Use complete dosages of the specified reference effect allele. The study used the 503 European participants in 1000 Genomes Phase 3. Supply `chr` and `pos` in base pairs for the optional 10 Mb window. Keep genotypes on your own machine.
 
-The [panel builder](../analysis/build_panel.R) aligns each trait independently to the reference, drops palindromic, incompatible and invariant sites, scales coefficients and standard errors by genotype SD and calculates signed LD. Initial pruning ranks variants by their largest absolute exposure Z score and uses raw LD. Further pruning in the application runner uses the working LD. Use `--variants=FILE` for an ordered, preselected panel, with one variant ID per line. This option skips initial screening. The original genome-wide lipid selection records are unavailable, so the lipid analysis requires a preselected set. A new selection cannot be assumed to reproduce the published 149 variants.
+The [panel builder](../analysis/build_panel.R) aligns each trait independently to the reference, drops palindromic, incompatible and invariant sites, scales coefficients and standard errors by genotype SD and calculates signed LD. For imaging and proteins, initial pruning ranks variants by their largest absolute exposure Z score and uses raw LD. For lipids, [reconstruct the panel](#lipid-instrument-selection) first. The `--variants` option takes one selected ID per line in analysis order. Further pruning in the application runner uses the working LD.
 
 For example, after standardizing the two provider exports, use these commands for A063. The example assumes the four trait names below. Change them to match your file.
 
@@ -49,9 +49,39 @@ Rscript --vanilla analysis/run_applications.R --input=application_063.rds --n_ef
 
 - For imaging use the union at p ≤ 5 × 10⁻⁵. For A064 change the initial threshold to `--r2=0.05`. For A065 use the same variants, `--ld=shrink` and `--n_eff=127660.677263491` to fit the SuSiE-RSS null likelihood. Use `--window_mb=10` for the local pruning sensitivity.
 - For proteins use `--study=proteins --r2=0.05 --ld=ridge` and the full comma-separated list of assay names. The filtering steps are described below.
-- For lipids use `--study=lipids --traits=LDL,HDL,TG --variants=lipids.txt` and `--ld=identity` or `--ld=raw`. Use an effective sample size of 162972.6096199235 for A004 or A001.
 
 For measurement-error sensitivity, supply `--sigma=FILE` to the builder where applicable. This is a square exposure-error correlation CSV indexed by matching trait names in the first row and column. Use correlations from suitable null variants. The default is the identity matrix used for lipids. Check the retained variants, trait order, allele orientation and LD against the study panel before interpreting any new fit. The preparation examples cannot recover missing historical inputs or guarantee identical panels from a different release.
+
+## Lipid instrument selection
+
+The [reconstruction script](../analysis/select_lipids.py) starts from the three GLGC files, the CHD study and a European LD reference. It needs no archived SNP list. We compared plausible selection settings with two archived analyses, then reran the matching procedure without reading the archived IDs. It recovered all 149 variants in the same order. The original commands were not preserved.
+
+Use Python 3, PLINK 1.90b7.2 and the R environment described in the [README](../README.md). Obtain the following files under the [source terms](#source-resources). In the example, the input directory is outside the checkout.
+
+- GLGC 2013 joint GWAS and Metabochip files `jointGwasMc_LDL.txt`, `jointGwasMc_HDL.txt` and `jointGwasMc_TG.txt`. Gzip copies are accepted.
+- CARDIoGRAMplusC4D additive CHD ZIP containing `cad.add.160614.website.txt`. Use the log odds ratio and the double genomic control standard error.
+- GRCh37 Phase 3 European PLINK files with 503 people and 8,550,156 variants. The prefix below denotes the EUR files in the [1000 Genomes LD reference distribution documented by the MRC IEU](https://mrcieu.github.io/ieugwasr/articles/local_ld.html). The SHA-256 of the study BIM is `fa1084f8104ea52c24fa71bedca04b28721e0e5519b38d723b65fa68c4b689b5`.
+
+Run from the repository root. Use a new output directory and keep the generated association and genotype files local.
+
+```sh
+src=../inputs
+out=../lipid_run
+python3 analysis/select_lipids.py --glgc "$src" --chd "$src/cad.additive.Oct2015.pub.zip" --ref "$src/1kg.v3/EUR" --plink plink --out "$out" --check-precision
+for ld in identity raw
+do
+  Rscript --vanilla analysis/build_panel.R --study=lipids --traits=LDL,HDL,TG --summary="$out/summary.csv" --reference="$out/reference.csv" --variants="$out/lipids.txt" --ld="$ld" --out="$out/$ld.rds"
+  Rscript --vanilla analysis/run_applications.R --input="$out/$ld.rds" --n_eff=162972.6096199235 --me=true --out="$out/fit_$ld"
+done
+```
+
+The script takes the union of variants with a reported P value ≤ 5 × 10⁻⁸ for at least one lipid. Of 7,887 distinct IDs, 6,308 have complete associations across all four GWAS, matching GRCh37 positions and compatible, nonpalindromic alleles in the reference. CHD associations are required for harmonization. CHD P values do not enter selection.
+
+PLINK clumps by the smallest lipid P value within 10,000 kb at r² = 0.001. The output follows GLGC LDL row order. The builder aligns effects and signed LD to the LDL effect allele and scales by the reference genotype standard deviation. The SHA-256 of the 149 IDs, one per line with LF endings, is `f72db40f6eb7768c4e6265208b13bbb25f9453be4f2bb11055a2bd66d5f5d44a`.
+
+Numerical precision affects the lead variants. In double precision, 25 minimum P values rounded to zero and tied. The optional `--check-precision` run uses the exact decimal ranks of the screened values, encoded as ordered scores below the cutoff. It selected 148 variants, 142 shared with the archived panel. It leaves the standard output unchanged.
+
+A004 uses identity LD and A001 uses empirical signed LD. Figure S13 applies a separate pruning step to the selected panel, ranking by the largest absolute exposure Z score at r² = 0.01 with each working LD matrix. That step retained 149 and 58 variants, respectively.
 
 ## Already aligned inputs
 
