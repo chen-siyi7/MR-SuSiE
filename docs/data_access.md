@@ -8,7 +8,7 @@
 | CARDIoGRAMplusC4D | https://cardiogramplusc4d.org/data-downloads/ |
 | NHLBI GRASP full-results mirror | https://www.nhlbi.nih.gov/grasp/full-results |
 | Oxford BIG imaging release | https://open.oxcin.ox.ac.uk/ukbiobank/big40/BIGv2/ |
-| Bellenguez et al. Alzheimer disease stage I | https://www.ebi.ac.uk/gwas/studies/GCST90027158 |
+| Bellenguez et al. Alzheimer's disease stage I | https://www.ebi.ac.uk/gwas/studies/GCST90027158 |
 | SCALLOP CVD1 | https://doi.org/10.5281/zenodo.2615265 |
 | 1000 Genomes Phase 3 reference | https://www.internationalgenome.org/data-portal/data-collection/phase3/ |
 
@@ -18,7 +18,7 @@ The public repository contains synthetic examples, simulation plans and derived 
 
 ## From source data to analysis panels
 
-Use the following release identifiers and select a common genome build before joining variants. The scripts start with standardized exports from the providers. Retain one record per variant and trait, resolve multiallelic or duplicate sites and put all allele labels on the same strand. For the Alzheimer disease applications use stage I on GRCh38 and retain the published log-odds estimates and standard errors.
+Use the following release identifiers and select a common genome build before joining variants. The scripts start with standardized exports from the providers. Retain one record per variant and trait, resolve multiallelic or duplicate sites and put all allele labels on the same strand. For the Alzheimer's disease applications use stage I on GRCh38 and retain the published log-odds estimates and standard errors.
 
 | Study | Exposure release | Outcome | Primary panel |
 | --- | --- | --- | --- |
