@@ -21,6 +21,21 @@ mr_susie_capture <- function(fun) {
   list(result=value,warnings=unique(warnings),error=error,elapsed=unname(proc.time()[3]-start))
 }
 
+mr_susie_error_correlations <- function(path, traits) {
+  if (is.null(path)) return(diag(length(traits)))
+  C <- as.matrix(read.csv(path, row.names=1, check.names=FALSE, colClasses="character"))
+  if (!length(traits) || anyNA(traits) || anyDuplicated(traits) ||
+      anyDuplicated(colnames(C)) || !setequal(rownames(C), colnames(C)) ||
+      !all(traits %in% rownames(C)))
+    stop("The error matrix must have matching row and column labels for all retained traits.")
+  C <- C[traits, traits, drop=FALSE]
+  storage.mode(C) <- "double"
+  if (any(!is.finite(C)) || !isSymmetric(C) || any(abs(diag(C)-1) > 1e-8) ||
+      min(eigen(C, symmetric=TRUE, only.values=TRUE)$values) < -1e-8)
+    stop("Expected a finite, symmetric, positive semidefinite correlation matrix with unit diagonal.")
+  C
+}
+
 mr_susie_clump <- function(d,r2=.01) {
   R <- cov2cor(d$corr_ref)
   score <- apply(abs(d$betaZX/d$seZX),1,max)
