@@ -14,7 +14,7 @@
 
 Obtain these resources under their source access and reuse conditions. GRASP restricts reposting its catalog or significant subsets and commercial use without permission. Its terms are at https://www.nhlbi.nih.gov/grasp/terms. IGSR reuse information is at https://www.internationalgenome.org/IGSR_disclaimer/.
 
-The public repository contains synthetic examples, simulation plans and derived numerical results. Obtain summary statistics and reference genotypes directly from the providers. The application configuration table records the original input digests. It does not download data or grant redistribution rights.
+The public repository contains synthetic examples, simulation plans and derived numerical results. Obtain summary statistics and reference genotypes directly from the providers. The application configuration table records the digests of the inputs used for this revision. It does not download data or grant redistribution rights.
 
 ## From source data to analysis panels
 
@@ -89,8 +89,9 @@ out=../lipid_run
 python3 analysis/select_lipids.py --glgc "$src" --chd "$src/cad.additive.Oct2015.pub.zip" --ref "$src/1kg.v3/EUR" --plink plink --out "$out" --check-precision
 for ld in identity raw
 do
+  if [ "$ld" = identity ]; then index=4; else index=1; fi
   Rscript --vanilla analysis/build_panel.R --study=lipids --traits=LDL,HDL,TG --summary="$out/summary.csv" --reference="$out/reference.csv" --variants="$out/lipids.txt" --ld="$ld" --out="$out/$ld.rds"
-  Rscript --vanilla analysis/run_applications.R --input="$out/$ld.rds" --n_eff=162972.6096199235 --me=true --out="$out/fit_$ld"
+  Rscript --vanilla analysis/run_applications.R --input="$out/$ld.rds" --index="$index" --comparators=true --n_eff=162972.6096199235 --me=true --out="$out/fit_$ld"
 done
 ```
 
@@ -100,7 +101,7 @@ PLINK clumps by the smallest lipid P value within 10,000 kb at r² = 0.001. The 
 
 Numerical precision affects the lead variants. In double precision, 25 minimum P values rounded to zero and tied. The optional `--check-precision` run uses the exact decimal ranks of the screened values, encoded as ordered scores below the cutoff. It selected 148 variants, 142 shared with the archived panel. It leaves the standard output unchanged.
 
-A004 uses identity LD and A001 uses empirical signed LD. Figure S13 applies a separate pruning step to the selected panel, ranking by the largest absolute exposure Z score at r² = 0.01 with each working LD matrix. That step retained 149 and 58 variants, respectively.
+A004 uses identity LD and A001 uses empirical signed LD. Figure S11 applies a separate pruning step to the selected panel, ranking by the largest absolute exposure Z score at r² = 0.01 with each working LD matrix. That step retained 149 and 58 variants, respectively.
 
 ## Already aligned inputs
 
@@ -131,9 +132,17 @@ For the matched comparison, we ranked the 336 variants by the largest absolute e
 
 Table S7B reports the marginal NOME estimates, score intervals and tests for the two proteins that met p < 0.05/53 on the original A072 panel. For MMP-7 and FGF-23, respectively, the p-values were 0.000494 and 0.000773 on the 336-variant panel and 0.687 and 0.164 on the 83-variant panel. Neither met the threshold in the joint analysis.
 
+## Checking the reported fits
+
+The same 330 variants enter the raw and shrunken analyses in Figure 5E–F and Figure S6. For A065 we estimated the identity weight from the outcome Wald statistics, raw correlation matrix and effective sample size with the SuSiE-RSS null likelihood. The weight was 0.9999999789. The largest absolute off-diagonal correlation fell from 0.2217 to 4.67 × 10⁻⁹. Both 330-variant fits with shrinkage (A018 and A065) and both local-window fits (A030 and A069) were rebuilt from raw LD. The two local-window inputs differ slightly because one uses the rounded effective sample size.
+
+A manifest subset retains each study index in `application_index`. A single-file run takes `--index=4` for A004 or `--index=65` for A065. The base seed is 601200000 plus 1000 times that index. In the primary identity-LD lipid comparison the median estimator used 50,000 bootstrap draws (base seed plus four) and robust random-effects IVW used the base seed plus five. Other study jobs use 1,000 median draws. The optional `--median_iterations` argument changes this number. The analysis used MendelianRandomization 0.10.0 and susieR 0.14.2.
+
+Clumping under identity LD retains all 149 lipid variants. Figure 5A–C and Figure S11A use the same fit for that panel. For triglycerides, the robust 95% interval was −0.016 to 0.290 in log odds units. The median p-value (0.01657) is close to 0.05/3. With 1,000 draws it fell on both sides of the threshold across ten seeds. The study archive records the check in `diagnostics/lipid_median_sensitivity.csv` and the five refits in `diagnostics/panel_refits.csv`. The LD weight in the latter is separate from the point-estimation penalty labeled lambda in the estimates table.
+
 ## Checking and running the study manifest
 
-The [manifest](../config/application_configurations.csv) maps Table S7 entry A063 to `application_063`, and similarly for the other entries. The 76 configurations use 17 distinct input digests. A file can be reused for another row with the same recorded digest. Place one prepared file per group under `data/application_inputs/`, or supply `--input_dir=PATH` to read matching basenames from a private directory. The representative IDs are 001, 004, 062, 063, 064, 065, 066, 067, 068, 069 and 070 through 076.
+The [manifest](../config/application_configurations.csv) maps Table S7 entry A063 to `application_063`, and similarly for the other entries. The 76 configurations use 18 distinct input digests. A file can be reused for another row with the same recorded digest. Place one prepared file per group under `data/application_inputs/`, or supply `--input_dir=PATH` to read matching basenames from a private directory. The representative IDs are 001, 004, 030, 062, 063, 064, 065, 066, 067, 068, 069 and 070 through 076.
 
 Check all paths before a full run. A mismatch warning means that the local serialized file differs from the original. Use `--strict=true` to require equality. A newly built panel may differ in serialization even if the numbers agree. The check verifies file presence and digests, not statistical equivalence. A custom manifest can contain just `job_id`, `input_file`, `configuration` and `n_eff`. Leave the sample size blank only for the large-sample sensitivity.
 
