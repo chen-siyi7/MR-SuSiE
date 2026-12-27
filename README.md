@@ -6,6 +6,8 @@ The R package provides the common method and its UVMR-SuSiE and MVMR-SuSiE speci
 
 Version 0.2.1 includes [strong-LD replication](docs/analysis.md#strong-ld-replication) and [application panel preparation](docs/data_access.md). The worked examples and simulation checks start from a clean checkout. The GWAS applications require data from the original providers. The [lipid reconstruction](docs/data_access.md#lipid-instrument-selection) recovers the 149 variants from the source GWAS and reference panel and checks how P-value precision affects selection.
 
+The [study results](data/reported_metrics/README.md) include the revised imaging and lipid estimates, the evaluation-only availability counts and the figure code for Figures 2–5 and S1–S11. See [checking the reported fits](docs/data_access.md#checking-the-reported-fits) to reproduce the application comparisons.
+
 ## Installation
 
 ```r
