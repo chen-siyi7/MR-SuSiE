@@ -97,13 +97,7 @@ lambda <- switch(ld_method,raw=0,identity=1,ridge=.01/1.01,shrink={
 })
 stopifnot(length(lambda)==1L,is.finite(lambda),lambda>=0,lambda<=1)
 R <- (1-lambda)*R+lambda*diag(length(keep))
-sigma <- diag(length(traits))
-if (!is.null(opt$sigma)) {
-    C <- as.matrix(read.csv(opt$sigma,row.names=1,check.names=FALSE))
-    sigma <- C[traits,traits,drop=FALSE]
-    stopifnot(all(is.finite(sigma)),isSymmetric(sigma),all(abs(diag(sigma)-1)<1e-8),
-              min(eigen(sigma,symmetric=TRUE,only.values=TRUE)$values) >= -1e-8)
-}
+sigma <- mr_susie_error_correlations(opt$sigma, traits)
 scale <- sdG[keep]
 panel <- list(m=length(keep),num_exposures=length(traits),betaZX=B[keep,traits,drop=FALSE]*scale,
               seZX=S[keep,traits,drop=FALSE]*scale,betaZY=B[keep,"outcome"]*scale,

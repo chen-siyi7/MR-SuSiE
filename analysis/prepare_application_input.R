@@ -19,8 +19,8 @@ sign <- ifelse(swap[keep],-1,1)
 R <- R[d$variant,d$variant,drop=FALSE]
 B <- as.matrix(d[paste0('beta_',traits)])*sign*d$reference_sd
 sx <- as.matrix(d[paste0('se_',traits)])*d$reference_sd
-Sigma <- if(is.null(args$sigma)) diag(length(traits)) else as.matrix(read.csv(args$sigma,row.names=1,check.names=FALSE))
-stopifnot(nrow(Sigma)==length(traits),ncol(Sigma)==length(traits),all(diag(R)>0))
+Sigma <- mr_susie_error_correlations(args$sigma, traits)
+stopifnot(all(diag(R)>0))
 value <- list(m=nrow(d),num_exposures=length(traits),betaZX=B,seZX=sx,
   betaZY=d$beta_outcome*sign*d$reference_sd,se_betaZY=d$se_outcome*d$reference_sd,
   corr_in=R,corr_ref=R,sigma_exp=Sigma,overlap=0,rsid=d$variant,traits=traits,
