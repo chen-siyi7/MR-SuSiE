@@ -44,10 +44,10 @@ For A063, label the imaging traits with their four-digit Oxford identifiers in t
 
 ```sh
 Rscript --vanilla analysis/build_panel.R --study=imaging --traits=0019,0020,0021,0022 --summary=imaging.csv --reference=reference.csv --r2=0.01 --ld=raw --sigma=data/reported_metrics/error_imaging.csv --out=application_063.rds
-Rscript --vanilla analysis/run_applications.R --input=application_063.rds --n_eff=127660.677263491 --me=true --out=results/A063
+Rscript --vanilla analysis/run_applications.R --input=application_063.rds --index=63 --n_eff=127660.677263491 --me=true --out=results/A063
 ```
 
-- For imaging use the union at p ≤ 5 × 10⁻⁵. For A064 change the initial threshold to `--r2=0.05`. For A065 use the same variants, `--ld=shrink` and `--n_eff=127660.677263491` to fit the SuSiE-RSS null likelihood. Use `--window_mb=10` for the local pruning sensitivity.
+- For imaging use the union at p ≤ 5 × 10⁻⁵. For A064 change the initial threshold to `--r2=0.05`. For A065 use the same variants, `--ld=shrink` and `--n_eff=127660.677263491` to fit the SuSiE-RSS null likelihood. When fitting these panels individually, use `--index=64` for A064 and `--index=65` for A065 to match the study seeds. Use `--window_mb=10` for the local pruning sensitivity.
 - For proteins use `--study=proteins --r2=0.05 --ld=ridge` and the full comma-separated list of assay names. The filtering steps are described below.
 
 ## Exposure error correlations
