@@ -21,13 +21,15 @@ Join application estimates to `diagnostics/application_clumping.csv` by `job_id`
 
 In the Table S7A data an empty findings cell means no test was available. A zero means no available test met the threshold. For Figure S11, use the matched panel and NOME rows. Count finite p-values below 0.05 divided by the number of eligible exposures.
 
-Table S7A groups equivalent counts within each panel. The archive lists each of the 76 IDs separately. Figure S6 pairs the raw and shrunken imaging estimates. Figure S10C uses only nonzero effects after clumping. To regenerate the counts, select `matched_r2_0.01` and `nonzero` in `tables/SIMULATION_ALL_METHODS_ALL_SETTINGS.csv`, drop Oracle-support and use the canonical evaluation rows in [the known-set results](true_causal_exposure_metrics.csv) for the benchmark. Group the two confirmation cohorts central_gaussian and individual_binary separately from the broader designs. Divide the sum of point_available by the sum of scheduled_targets for each method and design.
+Table S7A groups equivalent counts within each panel. The archive lists each of the 76 IDs separately. Figure S6 pairs the raw and shrunken imaging estimates. Figure S10C uses only nonzero effects after clumping. To regenerate the counts, select `matched_r2_0.01` and `nonzero` in `tables/SIMULATION_ALL_METHODS_ALL_SETTINGS.csv`, drop Oracle-support and use the canonical evaluation rows in [the known-set results](true_causal_exposure_metrics.csv) for the benchmark. Group the two confirmation cohorts central_gaussian and individual_binary separately from the broader designs. Divide the sum of `point_available` by the sum of `scheduled_targets` for each method and design.
+
+Figure S10C reports availability for each method separately. For paired RMSE, the [comparison guide](../../docs/analysis.md#paired-comparisons) shows how to separate the 43 numbered broader settings with nonzero effects from the two confirmation cohorts. MVMR-SuSiE had lower RMSE than MVMR-cML-SuSiE in 22 of 23 numbered settings with paired estimates and in the binary confirmation cohort. The remaining 20 numbered settings and Strong LD 2 had no pairs.
 
 For Figure S11, both the cell label and color use all eligible exposures as the denominator. A star indicates incomplete test availability. A gray cell means there were no tests. The [data guide](../../docs/data_access.md#checking-the-reported-fits) gives the imaging LD calculation, lipid fitting settings and seed rules.
 
 ## Simulation estimates
 
-Each compressed CSV has one row per dataset, panel and exposure. The [evaluation plan](../../config/simulation_evaluation_plan.csv) identifies 44,300 datasets by `job_id`. The three benchmarks also include 2,000 independent validation datasets, labeled `fresh_validation` in the evidence column.
+Each compressed CSV has one row per evaluation, panel and exposure. The [evaluation plan](../../config/simulation_evaluation_plan.csv) lists 44,300 evaluation jobs across 107 settings and cohorts. Use `job_id` to join records. Some settings share the same simulated data, as described in [Note S11.2 and the analysis guide](../../docs/analysis.md#simulation-designs-and-plans). The three benchmarks also include 2,000 independent validation datasets, labeled `fresh_validation` in the evidence column.
 
 | File | Information supplied to the fit |
 | --- | --- |
