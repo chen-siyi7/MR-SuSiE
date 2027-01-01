@@ -31,6 +31,15 @@
   "coverage": 0.95,
   "purity": 0.5,
   "master_seed": 20261026,
+  "reported_analysis": {
+    "cohorts": ["fresh_central_s01", "central_gaussian"],
+    "calibration_per_cohort": 1000,
+    "evaluation_per_cohort": 1000,
+    "targets": "config/primary_cohort_targets.csv",
+    "evaluation_plan": "config/simulation_evaluation_plan.csv",
+    "intervals": "Figure 4A-B uses Student t critical values at 0.975 with residual degrees of freedom from each fit. See analysis/strong_ld.R."
+  },
+  "historical_note": "The nrep, calibration_rule and uncertainty fields below describe the earlier 300-replicate run only. Use reported_analysis for Strong LD 1 and Strong LD 2.",
   "nrep": 300,
   "calibration_rule": "First floor(nrep/2) replicates; type8 0.95 quantile of absolute null z; remainder evaluated.",
   "uncertainty": "Available working intervals beta +/-1.96se; macro replicate average; no confidence-interval recalibration.",
