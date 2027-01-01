@@ -8,6 +8,8 @@ Version 0.2.1 includes [strong-LD replication](docs/analysis.md#strong-ld-replic
 
 The [study results](data/reported_metrics/README.md) include the revised imaging and lipid estimates, the evaluation-only availability counts and the figure code for Figures 2–5 and S1–S11. See [checking the reported fits](docs/data_access.md#checking-the-reported-fits) to reproduce the application comparisons.
 
+The [analysis guide](docs/analysis.md#simulation-designs-and-plans) explains how the 44,300 evaluations were counted, which [comparisons after clumping](docs/analysis.md#paired-comparisons) had paired estimates and how to reproduce the [strong-LD intervals](docs/analysis.md#strong-ld-replication).
+
 ## Installation
 
 ```r
