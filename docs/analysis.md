@@ -2,9 +2,11 @@
 
 ## Simulation designs and plans
 
-`config/setting_metadata.json` contains the original 90 cohort/settings. The distinct expanded independent and central cohorts are recorded in `config/primary_cohort_targets.csv`. Together with the additional central and individual-binary confirmations, these comprise the 107 reported cohort/settings. Cohorts that share a generating architecture retain separate identities and seeds.
+The [evaluation plan](../config/simulation_evaluation_plan.csv) has one row per evaluation within a setting or cohort, identified by `job_id`. Each of the [17 primary settings and cohorts](../config/primary_cohort_targets.csv) contributed 1,000 evaluations. Of the [90 additional settings](../config/setting_metadata.json), 42 contributed 250 each and 48 contributed 350 each. These sum to 44,300 evaluations across 107 settings and cohorts (Note S11.2).
 
-`config/simulation_evaluation_plan.csv` records the 44,300 canonical evaluation datasets. The original source-phase labels are retained. `config/precision_extension_plan.csv` records the separate added calibration and evaluation phases. `config/point_validation_plan.csv` separates 160 development datasets from 2,000 fresh validation datasets. `config/prospective_validation_plan.csv` describes the additional 4,000 dedicated single-exposure and joint-exposure datasets.
+Some settings reused simulated data. For example, Broader 18 and Broader 38 used the same 350 evaluation datasets. Their job IDs differ because each setting contributes to its own summary. A distinct job ID therefore need not represent an independent draw.
+
+The plan retains the original phase labels. `config/precision_extension_plan.csv` records the separate added calibration and evaluation phases. `config/point_validation_plan.csv` separates 160 development datasets from 2,000 fresh validation datasets. `config/prospective_validation_plan.csv` describes the additional 4,000 dedicated single-exposure and joint-exposure datasets.
 
 The public entry points use the same generating functions and numerical rules, with portable paths and simplified execution. They do not launch a background queue. A one-dataset run is the default. Requests for all datasets require `--limit=all`.
 
@@ -42,9 +44,24 @@ Raw fitting objects retain warnings, failed identification, nonconvergence, unav
 
 ## Paired comparisons
 
-For the nonzero-effect comparisons after clumping, filter [the paired results](../data/reported_metrics/exact_paired_comparisons.csv) to `target=nonzero` and `panel=matched_r2_0.01`. The 14 primary settings are labeled `fresh_independent`. The four-exposure settings are labeled `four_baseline` and `four_high_correlation`. The separate `broader` series includes comparisons based on very few datasets. Check `paired_datasets` and `paired_targets` for each comparison.
+For the nonzero-effect comparisons after clumping, filter [the paired results](../data/reported_metrics/exact_paired_comparisons.csv) to `target=nonzero` and `panel=matched_r2_0.01`. The 14 primary settings are labeled `fresh_independent`. The four-exposure settings are labeled `four_baseline` and `four_high_correlation`. For the comparison in Section 3.3 and Note S11.3, select `comparator=MVMR-cML-SuSiE-BIC` and count rows with `new_rmse < comparator_rmse`. MVMR-SuSiE had lower RMSE in 15 of the 28 four-exposure settings.
+
+The file groups two confirmation cohorts with the numbered designs under `family=broader`. Use `cohort` to separate them as in Figure S10C. To include settings with no paired estimates, start with the distinct cohorts that have nonzero targets scheduled in `tables/SIMULATION_ALL_METHODS_ALL_SETTINGS.csv` in [study_results.zip](../data/reported_metrics/study_results.zip). Apply the same panel, target and family filters, then match the paired rows by cohort.
+
+| Cohorts with nonzero effects | With paired estimates | Lower RMSE for MVMR-SuSiE | No paired estimates |
+| --- | ---: | ---: | ---: |
+| Broader 01–47, excluding the four global nulls (01, 02, 04, 05) | 23 | 22 | 20 |
+| Binary confirmation (`individual_binary`) | 1 | 1 | 0 |
+| Strong LD 2 (`central_gaussian`) | 0 | — | 1 |
+| All three groups | 24 | 23 | 21 |
+
+The binary comparison used 763 paired datasets. Eight of the 23 paired comparisons in the numbered designs used fewer than 20 datasets each. Broader 42, the only one favoring MVMR-cML-SuSiE, had one paired dataset. Check `paired_datasets` and `paired_targets` before interpreting these descriptive counts.
 
 ## Strong-LD replication
+
+Strong LD 1 (`fresh_central_s01`) and Strong LD 2 (`central_gaussian`) each used 1,000 calibration and 1,000 evaluation datasets. The [design file](../config/central_design.json) supplies the simulation parameters. Its 300-replicate plan, halfway split and 1.96 multiplier describe an earlier run. Use the [cohort targets](../config/primary_cohort_targets.csv) and [evaluation plan](../config/simulation_evaluation_plan.csv) for the reported analyses.
+
+For Figure 4A–B, [the replication script](../analysis/strong_ld.R) uses the 97.5th percentile of Student’s t distribution for each two-sided 95% interval. The [score fit](../R/score_refit.R) uses residual degrees of freedom equal to the number of variants minus the rank of the combined exposure and selected direct-effect design. The [known-exposure fit](../R/causal_exposure_reference.R) uses its own residual degrees of freedom.
 
 Run the following command at the root of the checkout. Each output directory must be empty. Use `--limit=1` for a small test in a different directory.
 
